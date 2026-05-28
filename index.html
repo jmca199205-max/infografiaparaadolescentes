@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0A192F">
+<meta name="description" content="Balonmano Pro — Guía interactiva de reglas y tácticas para jóvenes">
+<title>Balonmano Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0A192F;
+    --bg2: #112240;
+    --bg3: #1D3461;
+    --cyan: #64FFDA;
+    --cyan2: #00B4D8;
+    --text: #CCD6F6;
+    --muted: #8892B0;
+    --red: #FF6B6B;
+    --white: #FFFFFF;
+    --glass: rgba(100,255,218,0.06);
+    --glass-border: rgba(100,255,218,0.15);
+    --shadow-cyan: 0 0 30px rgba(100,255,218,0.25);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  #cursor {
+    position: fixed; top: 0; left: 0; z-index: 9999;
+    pointer-events: none;
+    mix-blend-mode: difference;
+  }
+  #cursor-dot {
+    width: 8px; height: 8px;
+    background: var(--cyan);
+    border-radius: 50%;
+    position: absolute;
+    transform: translate(-50%,-50%);
+    transition: width .2s, height .2s;
+  }
+  #cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--cyan);
+    border-radius: 50%;
+    position: absolute;
+    transform: translate(-50%,-50%);
+    opacity: .5;
+    transition: all .15s ease;
+  }
+  body:has(a:hover) #cursor-ring,
+  body:has(button:hover) #cursor-ring { width: 56px; height: 56px; opacity: .9; }
+
+  /* ── 3D CANVAS BG ── */
+  #canvas3d {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── LAYOUT ── */
+  main { position: relative; z-index: 1; }
+
+  section { padding: 6rem 2rem; max-width: 1200px; margin: 0 auto; }
+
+  /* ── FADE IN OBSERVER ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: flex-start;
+    padding: 0 2rem;
+    max-width: 1200px; margin: 0 auto;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Inter', sans-serif;
+    font-size: .85rem; font-weight: 500;
+    letter-spacing: .2em; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .hero-eyebrow::before {
+    content: ''; display: block;
+    width: 40px; height: 1px; background: var(--cyan);
+  }
+
+  .hero-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(3.5rem, 10vw, 8rem);
+    font-weight: 900; line-height: .95;
+    text-transform: uppercase;
+    letter-spacing: -.03em;
+    margin-bottom: 1.5rem;
+  }
+  .hero-title .line1 { color: var(--white); }
+  .hero-title .line2 {
+    -webkit-text-stroke: 2px var(--cyan);
+    color: transparent;
+  }
+  .hero-title .line3 { color: var(--cyan); }
+
+  .hero-tag {
+    font-size: 1.1rem; color: var(--muted);
+    max-width: 500px; line-height: 1.7;
+    margin-bottom: 2.5rem;
+  }
+  .hero-tag strong { color: var(--cyan); }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: .75rem;
+    background: transparent;
+    border: 1.5px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700; font-size: .9rem;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: .9rem 2.2rem;
+    border-radius: 2px;
+    cursor: none;
+    text-decoration: none;
+    transition: background .3s, color .3s, box-shadow .3s, transform .15s;
+    min-width: 44px; min-height: 44px;
+  }
+  .btn-primary:hover {
+    background: rgba(100,255,218,.1);
+    box-shadow: 0 0 20px rgba(100,255,218,.3);
+    transform: translateY(-2px);
+  }
+  .btn-primary:active { transform: scale(.98); }
+
+  .hero-stats {
+    display: flex; gap: 3rem; margin-top: 4rem;
+    flex-wrap: wrap;
+  }
+  .stat-item { text-align: left; }
+  .stat-num {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 2.8rem; font-weight: 900;
+    color: var(--cyan); line-height: 1;
+  }
+  .stat-label { font-size: .8rem; color: var(--muted); letter-spacing: .05em; margin-top: .2rem; }
+
+  /* ── SECTION HEADER ── */
+  .section-label {
+    font-size: .8rem; color: var(--cyan);
+    letter-spacing: .2em; text-transform: uppercase;
+    display: flex; align-items: center; gap: .75rem;
+    margin-bottom: 1rem;
+  }
+  .section-label::before { content:''; width:30px; height:1px; background:var(--cyan); display:block; }
+
+  h2.section-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900; text-transform: uppercase;
+    letter-spacing: -.02em; color: var(--white);
+    margin-bottom: 3rem; line-height: 1.05;
+  }
+  h2.section-title span { color: var(--cyan); }
+
+  /* ── CARDS GRID ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .card-3d {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    transition: transform .15s ease, box-shadow .3s ease;
+    transform-style: preserve-3d;
+    will-change: transform;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-3d::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(100,255,218,.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .card-3d:hover {
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 30px rgba(100,255,218,.15);
+  }
+
+  .card-icon {
+    width: 48px; height: 48px;
+    margin-bottom: 1.2rem;
+    color: var(--cyan);
+  }
+
+  .card-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.1rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em;
+    color: var(--white); margin-bottom: .75rem;
+  }
+  .card-body { font-size: .9rem; color: var(--muted); line-height: 1.7; }
+
+  /* ── 2-COL LAYOUT ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem; align-items: center;
+  }
+  @media(max-width:768px){ .two-col { grid-template-columns:1fr; gap:2.5rem; } }
+
+  .big-icon-wrap {
+    display: flex; justify-content: center; align-items: center;
+    position: relative;
+  }
+  .big-icon-wrap svg {
+    width: 100%; max-width: 320px;
+    filter: drop-shadow(0 0 40px rgba(100,255,218,.25));
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  /* ── CANCHA SVG ── */
+  #cancha-section { background: transparent; }
+
+  .cancha-container {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    overflow-x: auto;
+    transition: transform .15s, box-shadow .3s;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .cancha-container:hover {
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 40px rgba(100,255,218,.2);
+  }
+
+  /* ── HISTORY TIMELINE ── */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 1px; background: var(--glass-border);
+  }
+  .timeline-item {
+    position: relative;
+    padding: 0 0 3rem 2rem;
+    opacity: 0; transform: translateX(-20px);
+    transition: opacity .6s, transform .6s;
+  }
+  .timeline-item.visible { opacity: 1; transform: translateX(0); }
+  .timeline-item::before {
+    content: '';
+    position: absolute; left: -4px; top: 6px;
+    width: 9px; height: 9px;
+    background: var(--cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--cyan);
+  }
+  .timeline-year {
+    font-family: 'Montserrat', sans-serif;
+    font-size: .8rem; font-weight: 700;
+    color: var(--cyan); letter-spacing: .1em;
+    margin-bottom: .4rem;
+  }
+  .timeline-text {
+    font-size: .9rem; color: var(--muted); line-height: 1.7;
+  }
+  .timeline-text strong { color: var(--text); }
+
+  /* ── PLAYER PROFILES ── */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+  .profile-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    transition: transform .15s, box-shadow .3s;
+    transform-style: preserve-3d;
+    will-change: transform;
+    position: relative; overflow: hidden;
+  }
+  .profile-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    transform: scaleX(0);
+    transition: transform .4s;
+  }
+  .profile-card:hover::after { transform: scaleX(1); }
+  .profile-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.4), 0 0 25px rgba(100,255,218,.15);
+  }
+  .profile-avatar {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 2px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.2rem;
+    font-size: 2rem;
+  }
+  .profile-name {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    text-transform: uppercase; color: var(--white);
+    margin-bottom: .3rem;
+  }
+  .profile-role {
+    font-size: .8rem; color: var(--cyan);
+    letter-spacing: .1em; margin-bottom: 1rem;
+  }
+  .skill-bar-wrap { text-align: left; margin-bottom: .5rem; }
+  .skill-bar-label { font-size: .75rem; color: var(--muted); margin-bottom: .3rem; display:flex; justify-content:space-between; }
+  .skill-bar-bg {
+    height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden;
+  }
+  .skill-bar-fill {
+    height: 100%; background: linear-gradient(90deg, var(--cyan2), var(--cyan));
+    border-radius: 2px;
+    width: 0; transition: width 1.2s cubic-bezier(.16,1,.3,1);
+  }
+
+  /* ── QUIZ ── */
+  #quiz-section { background: transparent; }
+
+  .quiz-wrap {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 2.5rem;
+    backdrop-filter: blur(10px);
+    max-width: 700px; margin: 0 auto;
+  }
+
+  .quiz-progress-bar {
+    height: 3px; background: var(--bg3); border-radius: 2px;
+    margin-bottom: 2rem; overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan2), var(--cyan));
+    transition: width .5s ease;
+  }
+
+  .quiz-q-num {
+    font-size: .75rem; color: var(--muted);
+    letter-spacing: .1em; margin-bottom: .75rem;
+  }
+  .quiz-question {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.2rem; font-weight: 700;
+    color: var(--white); margin-bottom: 1.75rem;
+    line-height: 1.4;
+  }
+
+  .quiz-options { display: flex; flex-direction: column; gap: .75rem; }
+  .quiz-opt {
+    background: var(--bg2);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    padding: .9rem 1.25rem;
+    font-size: .95rem; color: var(--text);
+    cursor: none;
+    text-align: left;
+    transition: border-color .2s, background .2s, transform .1s;
+    min-height: 44px;
+  }
+  .quiz-opt:hover { border-color: var(--cyan); background: rgba(100,255,218,.07); transform: translateX(4px); }
+  .quiz-opt.correct { border-color: var(--cyan); background: rgba(100,255,218,.15); color: var(--cyan); }
+  .quiz-opt.wrong { border-color: var(--red); background: rgba(255,107,107,.12); color: var(--red); }
+  .quiz-opt:disabled { cursor: not-allowed; }
+
+  .quiz-feedback {
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: 6px;
+    font-size: .9rem; line-height: 1.6;
+    display: none;
+    animation: fadeIn .3s ease;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok { background: rgba(100,255,218,.1); border-left: 3px solid var(--cyan); color: var(--cyan); }
+  .quiz-feedback.fail { background: rgba(255,107,107,.1); border-left: 3px solid var(--red); color: #ffaaaa; }
+
+  .quiz-next {
+    margin-top: 1.5rem;
+    display: none;
+    background: var(--cyan);
+    color: var(--bg);
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700; font-size: .85rem;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: .8rem 2rem; border-radius: 4px;
+    cursor: none;
+    transition: opacity .2s, transform .15s;
+    min-height: 44px;
+  }
+  .quiz-next.show { display: inline-flex; align-items: center; gap: .5rem; }
+  .quiz-next:hover { opacity: .85; transform: translateY(-1px); }
+  .quiz-next:active { transform: scale(.98); }
+
+  .quiz-result {
+    text-align: center; display: none;
+    animation: fadeIn .5s ease;
+  }
+  .quiz-result.show { display: block; }
+  .quiz-score {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 5rem; font-weight: 900;
+    color: var(--cyan); line-height: 1;
+    margin-bottom: .5rem;
+  }
+  .quiz-result-msg { color: var(--muted); margin-bottom: 2rem; line-height: 1.7; }
+  .quiz-reset {
+    background: transparent;
+    border: 1.5px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700; font-size: .85rem;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: .8rem 2rem; border-radius: 4px;
+    cursor: none; transition: background .2s;
+    min-height: 44px;
+  }
+  .quiz-reset:hover { background: rgba(100,255,218,.1); }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ── TECHNIQUES ── */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+  .tech-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px; padding: 2rem;
+    backdrop-filter: blur(10px);
+    transition: transform .15s, box-shadow .3s;
+    transform-style: preserve-3d; will-change: transform;
+    position: relative; overflow: hidden;
+  }
+  .tech-card:hover {
+    transform: translateY(-5px) rotateX(2deg);
+    box-shadow: 0 25px 70px rgba(0,0,0,.5), 0 0 30px rgba(100,255,218,.15);
+  }
+  .tech-num {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 4rem; font-weight: 900;
+    color: rgba(100,255,218,.08);
+    position: absolute; top: 1rem; right: 1.5rem;
+    line-height: 1; pointer-events: none;
+  }
+  .tech-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.05rem; font-weight: 700;
+    text-transform: uppercase; color: var(--cyan);
+    margin-bottom: .75rem;
+  }
+  .tech-body { font-size: .88rem; color: var(--muted); line-height: 1.75; }
+
+  /* ── TOAST PWA ── */
+  #pwa-toast {
+    position: fixed; bottom: 1.5rem; left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--bg2);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+    z-index: 1000;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 20px rgba(100,255,218,.1);
+    transition: transform .5s cubic-bezier(.16,1,.3,1);
+    backdrop-filter: blur(10px);
+    max-width: 380px; width: calc(100% - 3rem);
+  }
+  #pwa-toast.show { transform: translateX(-50%) translateY(0); }
+  #pwa-toast p { font-size: .85rem; color: var(--text); }
+  #pwa-toast strong { color: var(--cyan); }
+  .toast-btn {
+    background: var(--cyan); color: var(--bg);
+    border: none; border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700; font-size: .75rem;
+    text-transform: uppercase; letter-spacing: .05em;
+    padding: .5rem 1rem; cursor: none; white-space: nowrap;
+    transition: opacity .2s; min-height: 44px;
+  }
+  .toast-btn:hover { opacity: .85; }
+  .toast-close {
+    background: none; border: none; color: var(--muted);
+    cursor: none; font-size: 1.2rem; line-height: 1;
+    padding: .25rem; min-width: 44px; min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── FOOTER ── */
+  .app-footer {
+    text-align: center; padding: 3rem 2rem;
+    border-top: 1px solid #233554;
+    margin-top: 3rem; color: var(--muted);
+    font-size: .875rem; line-height: 1.8;
+    position: relative; z-index: 1;
+  }
+  .app-footer strong { color: var(--text); }
+  .app-footer a { color: var(--cyan); text-decoration: none; }
+  .app-footer a:hover { text-decoration: underline; }
+
+  /* ── RULE LINE ── */
+  .rule-tag {
+    display: inline-block;
+    background: rgba(100,255,218,.1);
+    border: 1px solid rgba(100,255,218,.2);
+    color: var(--cyan);
+    font-size: .75rem; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase;
+    padding: .3rem .8rem; border-radius: 2px;
+    margin-bottom: 1rem;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width: 600px) {
+    .hero-stats { gap: 2rem; }
+    .stat-num { font-size: 2rem; }
+    section { padding: 4rem 1.5rem; }
+  }
+
+  /* ── REDUCED MOTION ── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    .reveal { opacity: 1; transform: none; }
+    .timeline-item { opacity: 1; transform: none; }
+    .big-icon-wrap svg { animation: none; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div id="cursor" aria-hidden="true">
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+</div>
+
+<!-- 3D Canvas Background -->
+<canvas id="canvas3d" aria-hidden="true"></canvas>
+
+<!-- PWA Toast -->
+<div id="pwa-toast" role="status" aria-live="polite">
+  <p><strong>📲 Instalar App</strong><br>Accede offline en cualquier momento</p>
+  <button class="toast-btn" onclick="dismissToast()">Instalar</button>
+  <button class="toast-close" onclick="dismissToast()" aria-label="Cerrar">×</button>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     HERO
+══════════════════════════════════════ -->
+<div id="hero" role="banner">
+  <p class="hero-eyebrow" aria-label="Categoría">Educación deportiva · Handball IHF 2023</p>
+  <h1 class="hero-title" aria-label="Balonmano Pro">
+    <span class="line1">BALON</span><br>
+    <span class="line2">MANO</span><br>
+    <span class="line3">PRO</span>
+  </h1>
+  <p class="hero-tag">
+    <strong>Domina la cancha en 5 minutos.</strong><br>
+    Todo lo que necesitas saber sobre las reglas oficiales IHF, tácticas de élite y el rol de cada jugador. Sin rodeos.
+  </p>
+  <a href="#objetivo" class="btn-primary" aria-label="Empezar a aprender">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    Empieza aquí
+  </a>
+  <div class="hero-stats" aria-label="Datos clave del juego">
+    <div class="stat-item"><div class="stat-num">7</div><div class="stat-label">Jugadores por equipo</div></div>
+    <div class="stat-item"><div class="stat-num">60'</div><div class="stat-label">Duración del partido</div></div>
+    <div class="stat-item"><div class="stat-num">3"</div><div class="stat-label">Máx. con el balón</div></div>
+    <div class="stat-item"><div class="stat-num">6m</div><div class="stat-label">Área del portero</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     DINÁMICA
+══════════════════════════════════════ -->
+<section id="objetivo" aria-labelledby="obj-title">
+  <div class="two-col">
+    <div class="reveal">
+      <p class="section-label">El objetivo</p>
+      <h2 id="obj-title" class="section-title">¿Cómo se <span>gana</span>?</h2>
+      <p style="color:var(--muted); line-height:1.8; margin-bottom:1.5rem; font-size:.95rem;">
+        Dos equipos de <strong style="color:var(--text)">7 jugadores</strong> (6 de campo + portero) se enfrentan en una pista de 40×20 m. El objetivo es simple: mete más goles que el rival en <strong style="color:var(--text)">2 tiempos de 30 minutos</strong>.
+      </p>
+      <p style="color:var(--muted); line-height:1.8; margin-bottom:1.5rem; font-size:.95rem;">
+        Solo puedes tocar el balón con las <strong style="color:var(--text)">manos</strong>. Nada de pies. Tienes <strong style="color:var(--cyan)">3 segundos</strong> para decidir qué hacer con él y puedes dar hasta <strong style="color:var(--cyan)">3 pasos</strong> sin botarlo. Después de botar, no puedes volver a cogerlo sin que otro jugador lo toque.
+      </p>
+      <div class="rule-tag">Actualización IHF 2022–23</div>
+      <p style="color:var(--muted); line-height:1.8; font-size:.9rem;">
+        Desde julio 2022 el balón es libre de resina, lo que hace el juego más dinámico y rápido. Además, el equipo atacante solo puede hacer <strong style="color:var(--text)">4 pases máx.</strong> tras una señal de advertencia del árbitro.
+      </p>
+    </div>
+    <div class="big-icon-wrap reveal">
+      <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" aria-label="Icono balón de balonmano">
+        <defs>
+          <radialGradient id="ballGrad" cx="40%" cy="35%">
+            <stop offset="0%" stop-color="#1D3461"/>
+            <stop offset="100%" stop-color="#0A192F"/>
+          </radialGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <circle cx="150" cy="150" r="110" fill="url(#ballGrad)" stroke="#64FFDA" stroke-width="2" filter="url(#glow)"/>
+        <!-- Panel lines -->
+        <path d="M 150 40 Q 200 100 185 170 Q 160 220 130 215 Q 90 200 80 155 Q 75 110 110 75 Z" fill="none" stroke="#64FFDA" stroke-width="1.5" opacity=".6"/>
+        <path d="M 185 70 Q 230 120 230 160 Q 225 205 185 230 Q 160 240 145 220" fill="none" stroke="#64FFDA" stroke-width="1.5" opacity=".4"/>
+        <path d="M 75 120 Q 55 155 65 195 Q 80 235 115 248" fill="none" stroke="#64FFDA" stroke-width="1.5" opacity=".4"/>
+        <path d="M 120 45 Q 155 70 165 120 Q 170 155 145 180 Q 115 200 90 185" fill="none" stroke="#00B4D8" stroke-width="1" opacity=".5"/>
+        <!-- Shine -->
+        <ellipse cx="120" cy="100" rx="25" ry="15" fill="white" opacity=".06" transform="rotate(-30,120,100)"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     REGLAS FUNDAMENTALES
+══════════════════════════════════════ -->
+<section aria-labelledby="reglas-title">
+  <div class="reveal">
+    <p class="section-label">Las bases</p>
+    <h2 id="reglas-title" class="section-title">La regla <span>de los 3</span></h2>
+  </div>
+  <div class="cards-grid">
+    <article class="card-3d reveal" aria-label="3 pasos">
+      <svg class="card-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <circle cx="24" cy="24" r="20" stroke-opacity=".3"/>
+        <text x="24" y="30" text-anchor="middle" font-size="20" font-weight="900" fill="#64FFDA" stroke="none" font-family="Montserrat">3</text>
+      </svg>
+      <h3 class="card-title">Pasos máximos</h3>
+      <p class="card-body">Puedes dar hasta <strong style="color:var(--text)">3 pasos</strong> con el balón antes de botar o lanzar. Si superas ese límite sin botar, es falta. Úsalos con inteligencia para ganar posición.</p>
+    </article>
+    <article class="card-3d reveal" aria-label="3 segundos">
+      <svg class="card-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <circle cx="24" cy="24" r="18" stroke="#64FFDA" stroke-opacity=".5"/>
+        <line x1="24" y1="8" x2="24" y2="24" stroke="#64FFDA"/>
+        <line x1="24" y1="24" x2="33" y2="30" stroke="#64FFDA"/>
+      </svg>
+      <h3 class="card-title">Segundos con el balón</h3>
+      <p class="card-body">Solo tienes <strong style="color:var(--text)">3 segundos</strong> para pasar, botar o lanzar. Retener más tiempo es cesión de balón. La velocidad de decisión es tu arma diferenciadora.</p>
+    </article>
+    <article class="card-3d reveal" aria-label="7 jugadores">
+      <svg class="card-icon" viewBox="0 0 48 48" fill="none" stroke="#64FFDA" stroke-width="1.5" aria-hidden="true">
+        <circle cx="24" cy="13" r="5"/>
+        <path d="M14 36 Q14 26 24 26 Q34 26 34 36"/>
+        <circle cx="10" cy="15" r="3.5" opacity=".5"/>
+        <circle cx="38" cy="15" r="3.5" opacity=".5"/>
+        <path d="M4 34 Q4 26 10 26" opacity=".5"/>
+        <path d="M44 34 Q44 26 38 26" opacity=".5"/>
+      </svg>
+      <h3 class="card-title">Jugadores en pista</h3>
+      <p class="card-body">Cada equipo alinea <strong style="color:var(--text)">7 jugadores</strong>: 1 portero + 6 de campo. Desde 2016, el portero puede ser sustituido por un jugador de campo creando situación de <strong style="color:var(--text)">portería vacía</strong>.</p>
+    </article>
+    <article class="card-3d reveal" aria-label="Zonas prohibidas">
+      <svg class="card-icon" viewBox="0 0 48 48" fill="none" stroke="#FF6B6B" stroke-width="1.5" aria-hidden="true">
+        <circle cx="24" cy="24" r="18"/>
+        <line x1="12" y1="12" x2="36" y2="36"/>
+      </svg>
+      <h3 class="card-title">Zona prohibida</h3>
+      <p class="card-body">El área de 6m es territorio exclusivo del <strong style="color:var(--text)">portero</strong>. Ningún atacante puede pisar esa zona para anotar. Solo está permitido entrar en el aire durante un lanzamiento.</p>
+    </article>
+    <article class="card-3d reveal" aria-label="Regla portería vacía">
+      <svg class="card-icon" viewBox="0 0 48 48" fill="none" stroke="#64FFDA" stroke-width="1.5" aria-hidden="true">
+        <rect x="8" y="16" width="32" height="18" rx="2"/>
+        <line x1="8" y1="34" x2="40" y2="34"/>
+        <path d="M20 25 L28 25" stroke-dasharray="3"/>
+        <path d="M30 20 L38 12 M34 12 L38 12 L38 16" stroke="#FF6B6B"/>
+      </svg>
+      <h3 class="card-title">Portería vacía</h3>
+      <p class="card-body">Regla introducida en <strong style="color:var(--text)">2016</strong>: el equipo atacante puede retirar al portero y jugar con <strong style="color:var(--text)">7 jugadores de campo</strong> para crear superioridad numérica en ataque.</p>
+    </article>
+    <article class="card-3d reveal" aria-label="Faltas y sanciones">
+      <svg class="card-icon" viewBox="0 0 48 48" fill="none" stroke="#64FFDA" stroke-width="1.5" aria-hidden="true">
+        <rect x="18" y="8" width="12" height="20" rx="1" fill="rgba(100,255,218,.1)"/>
+        <line x1="24" y1="32" x2="24" y2="40"/>
+        <circle cx="24" cy="43" r="2" fill="#64FFDA"/>
+      </svg>
+      <h3 class="card-title">Tarjetas y sanciones</h3>
+      <p class="card-body"><strong style="color:var(--text)">Amarilla:</strong> advertencia. <strong style="color:var(--text)">2 minutos:</strong> exclusión temporal. <strong style="color:var(--red)">Roja:</strong> expulsión definitiva. El contacto ilegal con mano o brazo en posición antinatura puede resultar en penalti.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     ANATOMÍA DE LA CANCHA
+══════════════════════════════════════ -->
+<section id="cancha-section" aria-labelledby="cancha-title">
+  <div class="reveal">
+    <p class="section-label">Anatomía</p>
+    <h2 id="cancha-title" class="section-title">La <span>cancha</span></h2>
+    <p style="color:var(--muted); margin-bottom:2rem; font-size:.9rem;">Dimensiones oficiales IHF · 40m × 20m · Diagrama técnico interactivo</p>
+  </div>
+  <div class="cancha-container reveal">
+    <svg id="cancha-svg" viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de cancha de balonmano con medidas oficiales" style="width:100%; max-height:500px; display:block;">
+      <defs>
+        <filter id="glowLine">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Fondo cancha -->
+      <rect x="40" y="20" width="720" height="380" rx="4" fill="#112240" stroke="#64FFDA" stroke-width="2" filter="url(#glowLine)"/>
+
+      <!-- Línea central -->
+      <line x1="400" y1="20" x2="400" y2="400" stroke="#64FFDA" stroke-width="1.5" stroke-dasharray="8,5" opacity=".6"/>
+      <text x="400" y="415" text-anchor="middle" fill="#8892B0" font-size="11" font-family="Inter">Línea central</text>
+
+      <!-- Área 6m izq -->
+      <path d="M 40 170 Q 115 170 145 210 Q 175 250 145 250 Q 115 290 40 290 Z" fill="rgba(100,255,218,0.06)" stroke="#64FFDA" stroke-width="1.5"/>
+      <text x="70" y="208" fill="#64FFDA" font-size="11" font-family="Inter" font-weight="600">6m</text>
+
+      <!-- Área 6m der -->
+      <path d="M 760 170 Q 685 170 655 210 Q 625 250 655 250 Q 685 290 760 290 Z" fill="rgba(100,255,218,0.06)" stroke="#64FFDA" stroke-width="1.5"/>
+      <text x="720" y="208" fill="#64FFDA" font-size="11" font-family="Inter" font-weight="600">6m</text>
+
+      <!-- Línea 9m izq -->
+      <path d="M 40 130 Q 175 130 215 210 Q 245 270 215 290 Q 175 370 40 370" fill="none" stroke="#8892B0" stroke-width="1" stroke-dasharray="10,6" opacity=".5"/>
+      <text x="130" y="125" fill="#8892B0" font-size="10" font-family="Inter">Línea 9m</text>
+
+      <!-- Línea 9m der -->
+      <path d="M 760 130 Q 625 130 585 210 Q 555 270 585 290 Q 625 370 760 370" fill="none" stroke="#8892B0" stroke-width="1" stroke-dasharray="10,6" opacity=".5"/>
+      <text x="600" y="125" fill="#8892B0" font-size="10" font-family="Inter">Línea 9m</text>
+
+      <!-- Portería izq -->
+      <rect x="26" y="190" width="18" height="60" fill="none" stroke="#64FFDA" stroke-width="2.5"/>
+      <text x="8" y="210" fill="#64FFDA" font-size="10" font-family="Inter" font-weight="700">PORTERÍA</text>
+      <text x="18" y="222" fill="#64FFDA" font-size="10" font-family="Inter">3m × 2m</text>
+
+      <!-- Portería der -->
+      <rect x="756" y="190" width="18" height="60" fill="none" stroke="#64FFDA" stroke-width="2.5"/>
+      <text x="740" y="210" fill="#64FFDA" font-size="10" font-family="Inter" font-weight="700">PORTERÍA</text>
+      <text x="750" y="222" fill="#64FFDA" font-size="10" font-family="Inter">3m × 2m</text>
+
+      <!-- Penalti izq (7m) -->
+      <line x1="115" y1="207" x2="115" y2="213" stroke="#FF6B6B" stroke-width="3"/>
+      <text x="108" y="228" fill="#FF6B6B" font-size="10" font-family="Inter" font-weight="600">7m</text>
+
+      <!-- Penalti der (7m) -->
+      <line x1="685" y1="207" x2="685" y2="213" stroke="#FF6B6B" stroke-width="3"/>
+      <text x="678" y="228" fill="#FF6B6B" font-size="10" font-family="Inter" font-weight="600">7m</text>
+
+      <!-- Línea de banda -->
+      <rect x="40" y="20" width="720" height="380" fill="none" stroke="#64FFDA" stroke-width="2"/>
+
+      <!-- Medidas 40m -->
+      <line x1="40" y1="12" x2="760" y2="12" stroke="#8892B0" stroke-width="1"/>
+      <line x1="40" y1="8" x2="40" y2="16" stroke="#8892B0" stroke-width="1"/>
+      <line x1="760" y1="8" x2="760" y2="16" stroke="#8892B0" stroke-width="1"/>
+      <text x="400" y="10" text-anchor="middle" fill="#8892B0" font-size="11" font-family="Inter">40 metros</text>
+
+      <!-- Medidas 20m -->
+      <line x1="768" y1="20" x2="768" y2="400" stroke="#8892B0" stroke-width="1"/>
+      <line x1="764" y1="20" x2="772" y2="20" stroke="#8892B0" stroke-width="1"/>
+      <line x1="764" y1="400" x2="772" y2="400" stroke="#8892B0" stroke-width="1"/>
+      <text x="785" y="215" fill="#8892B0" font-size="11" font-family="Inter" transform="rotate(90,785,215)">20 metros</text>
+
+      <!-- Zona de sustitución -->
+      <rect x="340" y="400" width="120" height="6" fill="#8892B0" opacity=".4" rx="2"/>
+      <text x="400" y="414" text-anchor="middle" fill="#8892B0" font-size="10" font-family="Inter">Zona sustitución</text>
+
+      <!-- Posiciones jugadores -->
+      <!-- Portero izq -->
+      <circle cx="70" cy="210" r="8" fill="rgba(100,255,218,.2)" stroke="#64FFDA" stroke-width="1.5"/>
+      <text x="70" y="214" text-anchor="middle" fill="#64FFDA" font-size="8" font-family="Montserrat" font-weight="700">PO</text>
+
+      <!-- Defensa 6:0 -->
+      <circle cx="170" cy="175" r="7" fill="rgba(100,255,218,.15)" stroke="#64FFDA" stroke-width="1"/>
+      <circle cx="210" cy="210" r="7" fill="rgba(100,255,218,.15)" stroke="#64FFDA" stroke-width="1"/>
+      <circle cx="170" cy="248" r="7" fill="rgba(100,255,218,.15)" stroke="#64FFDA" stroke-width="1"/>
+
+      <!-- Ataque der -->
+      <circle cx="580" cy="155" r="7" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1"/>
+      <circle cx="560" cy="210" r="7" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1"/>
+      <circle cx="580" cy="265" r="7" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1"/>
+      <circle cx="620" cy="185" r="7" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1"/>
+      <circle cx="620" cy="235" r="7" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1"/>
+
+      <!-- Portero der -->
+      <circle cx="730" cy="210" r="8" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1.5"/>
+      <text x="730" y="214" text-anchor="middle" fill="#FF6B6B" font-size="8" font-family="Montserrat" font-weight="700">PO</text>
+
+      <!-- Leyenda -->
+      <circle cx="60" cy="375" r="5" fill="rgba(100,255,218,.2)" stroke="#64FFDA" stroke-width="1"/>
+      <text x="70" y="379" fill="#64FFDA" font-size="10" font-family="Inter">Equipo A</text>
+      <circle cx="130" cy="375" r="5" fill="rgba(255,107,107,.2)" stroke="#FF6B6B" stroke-width="1"/>
+      <text x="140" y="379" fill="#FF6B6B" font-size="10" font-family="Inter">Equipo B</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     TÉCNICAS DE LANZAMIENTO
+══════════════════════════════════════ -->
+<section aria-labelledby="tec-title">
+  <div class="reveal">
+    <p class="section-label">Habilidades</p>
+    <h2 id="tec-title" class="section-title">Técnicas de <span>lanzamiento</span></h2>
+  </div>
+  <div class="tech-grid">
+    <article class="tech-card reveal">
+      <span class="tech-num" aria-hidden="true">01</span>
+      <h3 class="tech-title">Lanzamiento en apoyo</h3>
+      <p class="tech-body">Ambos pies en el suelo. Máxima potencia y precisión. Ideal para jugadores de primera línea con espacio. El entrenamiento con banda elástica mejora la fuerza rotacional hasta un 18% según estudios de 2023.</p>
+    </article>
+    <article class="tech-card reveal">
+      <span class="tech-num" aria-hidden="true">02</span>
+      <h3 class="tech-title">Lanzamiento en salto</h3>
+      <p class="tech-body">El más usado en ataque moderno. Genera ángulos imposibles para el portero, gana altura sobre la defensa y permite entrar brevemente en el área de 6m mientras se está en el aire.</p>
+    </article>
+    <article class="tech-card reveal">
+      <span class="tech-num" aria-hidden="true">03</span>
+      <h3 class="tech-title">Lanzamiento en caída</h3>
+      <p class="tech-body">Empleado por los pivotes. Se lanza mientras el cuerpo cae tras recibir un pase en movimiento. Requiere gran coordinación y resistencia al contacto físico. Alta efectividad en situaciones 1vs1 con el portero.</p>
+    </article>
+    <article class="tech-card reveal">
+      <span class="tech-num" aria-hidden="true">04</span>
+      <h3 class="tech-title">Penalti (7 metros)</h3>
+      <p class="tech-body">Lanzamiento directo desde los 7 metros sin oposición excepto el portero. Requiere <strong style="color:var(--text)">decisión y precisión bajo presión</strong>. El portero no puede adelantarse antes del lanzamiento.</p>
+    </article>
+    <article class="tech-card reveal">
+      <span class="tech-num" aria-hidden="true">05</span>
+      <h3 class="tech-title">Amago y finta</h3>
+      <p class="tech-body">Investigaciones del EHF (2023) confirman que las fintas afectan directamente la estrategia de ataque. El engaño de movimiento crea microsegundos de duda en porteros y defensas, determinantes en el resultado.</p>
+    </article>
+    <article class="tech-card reveal">
+      <span class="tech-num" aria-hidden="true">06</span>
+      <h3 class="tech-title">Táctica 7 vs 6</h3>
+      <p class="tech-body">Con portería vacía, el equipo atacante usa un séptimo jugador de campo. La formación <strong style="color:var(--text)">4:2 ofensiva</strong> es la más efectiva para romper defensas 6:0. Datos de competiciones élite 2023 lo confirman.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     HISTORIA
+══════════════════════════════════════ -->
+<section aria-labelledby="hist-title">
+  <div class="two-col" style="align-items:start;">
+    <div class="reveal">
+      <p class="section-label">Historia</p>
+      <h2 id="hist-title" class="section-title">Del origen al <span>olimpismo</span></h2>
+      <p style="color:var(--muted); font-size:.9rem; line-height:1.7; margin-bottom:2rem;">Un deporte que nació en Europa a finales del siglo XIX y conquistó el mundo en menos de un siglo.</p>
+    </div>
+    <div></div>
+  </div>
+  <div class="timeline" aria-label="Línea de tiempo del balonmano">
+    <div class="timeline-item">
+      <div class="timeline-year">1898</div>
+      <p class="timeline-text">El profesor danés <strong>Holger Nielsen</strong> establece las primeras reglas del balonmano moderno, sentando las bases de este deporte.</p>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1925</div>
+      <p class="timeline-text">Primer partido internacional masculino oficial: <strong>Alemania vs Bélgica</strong>. El deporte comienza su expansión internacional.</p>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1936</div>
+      <p class="timeline-text">Debut olímpico en los <strong>Juegos de Berlín</strong> como modalidad al aire libre con 11 jugadores por equipo.</p>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1965</div>
+      <p class="timeline-text">El balonmano <strong>indoor 7 vs 7</strong> es aprobado oficialmente para los Juegos Olímpicos, revolucionando el formato del deporte.</p>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2016</div>
+      <p class="timeline-text">La IHF introduce la regla de <strong>portería vacía</strong>, permitiendo al portero ser sustituido por un jugador de campo para crear ventaja numérica táctica.</p>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2022</div>
+      <p class="timeline-text">Nuevas reglas IHF: <strong>balón libre de resina</strong> para juego más dinámico; límite de <strong>4 pases</strong> tras señal de advertencia. El juego es más veloz que nunca.</p>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2023</div>
+      <p class="timeline-text">Las reglas 2023 de la IHF enfatizan la claridad para árbitros en todos los niveles. El balonmano femenino y masculino alcanzan récords históricos de audiencia y participación global.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     PERFILES DE JUGADORES
+══════════════════════════════════════ -->
+<section aria-labelledby="perf-title">
+  <div class="reveal">
+    <p class="section-label">Equipo</p>
+    <h2 id="perf-title" class="section-title">Perfiles de <span>jugadores</span></h2>
+  </div>
+  <div class="profile-grid">
+    <article class="profile-card reveal" aria-label="Portero">
+      <div class="profile-avatar" aria-hidden="true">🧤</div>
+      <h3 class="profile-name">Portero</h3>
+      <p class="profile-role">Último bastión defensivo</p>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Reflejos</span><span>95</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="95"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Agilidad</span><span>88</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="88"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Lectura de juego</span><span>92</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="92"></div></div>
+      </div>
+    </article>
+    <article class="profile-card reveal" aria-label="Lateral">
+      <div class="profile-avatar" aria-hidden="true">💪</div>
+      <h3 class="profile-name">Lateral</h3>
+      <p class="profile-role">Creador de juego ofensivo</p>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Lanzamiento</span><span>90</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="90"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Visión de pase</span><span>87</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="87"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Potencia</span><span>85</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="85"></div></div>
+      </div>
+    </article>
+    <article class="profile-card reveal" aria-label="Pivote">
+      <div class="profile-avatar" aria-hidden="true">🏋️</div>
+      <h3 class="profile-name">Pivote</h3>
+      <p class="profile-role">Especialista en área cercana</p>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Fortaleza física</span><span>93</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="93"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Posicionamiento</span><span>88</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="88"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Coordinación</span><span>82</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="82"></div></div>
+      </div>
+    </article>
+    <article class="profile-card reveal" aria-label="Extremo">
+      <div class="profile-avatar" aria-hidden="true">⚡</div>
+      <h3 class="profile-name">Extremo</h3>
+      <p class="profile-role">Velocidad y ángulos difíciles</p>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Velocidad</span><span>96</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="96"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Precisión</span><span>84</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="84"></div></div>
+      </div>
+      <div class="skill-bar-wrap">
+        <div class="skill-bar-label"><span>Agilidad</span><span>91</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-pct="91"></div></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     QUIZ
+══════════════════════════════════════ -->
+<section id="quiz-section" aria-labelledby="quiz-title">
+  <div class="reveal">
+    <p class="section-label">Test</p>
+    <h2 id="quiz-title" class="section-title">El reto <span>táctico</span></h2>
+    <p style="color:var(--muted); margin-bottom:2rem; font-size:.9rem;">5 preguntas. ¿Cuánto sabes realmente?</p>
+  </div>
+  <div class="quiz-wrap reveal" role="region" aria-label="Quiz interactivo de balonmano">
+    <div class="quiz-progress-bar" aria-label="Progreso del quiz">
+      <div class="quiz-progress-fill" id="quiz-progress" style="width:0%"></div>
+    </div>
+    <div id="quiz-body">
+      <p class="quiz-q-num" id="q-num" aria-live="polite">Pregunta 1 de 5</p>
+      <p class="quiz-question" id="q-text"></p>
+      <div class="quiz-options" id="q-options" role="group" aria-label="Opciones de respuesta"></div>
+      <div class="quiz-feedback" id="q-feedback" role="alert" aria-live="assertive"></div>
+      <button class="quiz-next" id="q-next" onclick="nextQuestion()" aria-label="Siguiente pregunta">
+        Siguiente
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+    <div class="quiz-result" id="quiz-result" aria-live="polite">
+      <div class="quiz-score" id="quiz-score-display">0/5</div>
+      <p class="quiz-result-msg" id="quiz-result-msg"></p>
+      <button class="quiz-reset" onclick="resetQuiz()" aria-label="Intentar de nuevo">
+        Intentar de nuevo
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     FOOTER
+══════════════════════════════════════ -->
+<footer class="app-footer" role="contentinfo">
+  <p>Desarrollado por <strong>Joshely Camacho Agip</strong></p>
+  <p style="margin-top:.4rem;">
+    <strong>Fuente de información:</strong> Stanford Open Virtual Assistant Lab — STORM Report:
+    <a href="https://storm.genie.stanford.edu/conversation/137625" target="_blank" rel="noopener noreferrer">
+      storm.genie.stanford.edu/conversation/137625
+    </a>
+    · Reglas IHF 2022–2023 · EHF Official Regulations 2025/26
+  </p>
+  <p style="margin-top:.4rem;">
+    <strong>Curso:</strong> Infografía &nbsp;·&nbsp; <strong>Año:</strong> 2026
+  </p>
+  <p style="margin-top:.4rem;">Herramienta interactiva desarrollada bajo lineamientos DUA y estándares de accesibilidad WCAG.</p>
+</footer>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════
+   3D CANVAS BACKGROUND (Particle Field)
+═══════════════════════════════════ */
+(function() {
+  const canvas = document.getElementById('canvas3d');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles, mouse = {x:0, y:0};
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function createParticles() {
+    particles = [];
+    const count = Math.min(Math.floor((W * H) / 15000), 100);
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3,
+        r: Math.random() * 1.5 + .5,
+        a: Math.random() * .5 + .1
+      });
+    }
+  }
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+
+      // Mouse repel
+      const dx = p.x - mouse.x, dy = p.y - mouse.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        p.x += dx / dist * .5;
+        p.y += dy / dist * .5;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(100,255,218,${p.a})`;
+      ctx.fill();
+    });
+
+    // Lines between nearby
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i+1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(100,255,218,${.08 * (1 - d/120)})`;
+          ctx.lineWidth = .5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawParticles);
+  }
+
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener('resize', () => { resize(); createParticles(); });
+  resize(); createParticles(); drawParticles();
+})();
+
+/* ═══════════════════════════════════
+   CUSTOM CURSOR
+═══════════════════════════════════ */
+(function() {
+  const dot = document.getElementById('cursor-dot');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+  function animateCursor() {
+    dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+    rx += (mx - rx) * .12; ry += (my - ry) * .12;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+
+  document.addEventListener('mouseleave', () => { document.getElementById('cursor').style.opacity = 0; });
+  document.addEventListener('mouseenter', () => { document.getElementById('cursor').style.opacity = 1; });
+})();
+
+/* ═══════════════════════════════════
+   3D TILT ON CARDS
+═══════════════════════════════════ */
+function addTilt(selector) {
+  document.querySelectorAll(selector).forEach(el => {
+    el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const dx = (e.clientX - cx) / r.width;
+      const dy = (e.clientY - cy) / r.height;
+      el.style.transform = `perspective(600px) rotateX(${-dy * 12}deg) rotateY(${dx * 12}deg) translateY(-4px)`;
+    });
+    el.addEventListener('mouseleave', () => {
+      el.style.transform = '';
+    });
+  });
+}
+addTilt('.card-3d');
+addTilt('.cancha-container');
+addTilt('.tech-card');
+addTilt('.profile-card');
+
+/* ═══════════════════════════════════
+   INTERSECTION OBSERVER (Reveal + Timeline + Skill Bars)
+═══════════════════════════════════ */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      // Stagger cards
+      const siblings = e.target.parentElement.querySelectorAll('.reveal, .timeline-item');
+      let idx = Array.from(siblings).indexOf(e.target);
+      setTimeout(() => {
+        e.target.classList.add('visible');
+        // Animate skill bars
+        e.target.querySelectorAll('.skill-bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.pct + '%';
+        });
+      }, idx * 80);
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal, .timeline-item').forEach(el => io.observe(el));
+
+// Also trigger skill bars if profile cards already visible
+function checkBars() {
+  document.querySelectorAll('.profile-card.visible .skill-bar-fill').forEach(bar => {
+    bar.style.width = bar.dataset.pct + '%';
+  });
+}
+setTimeout(checkBars, 500);
+
+/* ═══════════════════════════════════
+   QUIZ ENGINE
+═══════════════════════════════════ */
+const questions = [
+  {
+    q: "¿Cuántos pasos máximos puedes dar con el balón en balonmano antes de tener que botar?",
+    opts: ["2 pasos", "3 pasos", "4 pasos", "Sin límite si vas a lanzar"],
+    correct: 1,
+    ok: "✅ ¡Correcto! Puedes dar exactamente 3 pasos antes de botar, pasar o lanzar.",
+    fail: "❌ Incorrecto. El máximo es de 3 pasos. Más de eso es falta directa."
+  },
+  {
+    q: "¿Cuánto tiempo puedes retener el balón sin botar, pasar ni lanzar?",
+    opts: ["1 segundo", "2 segundos", "3 segundos", "5 segundos"],
+    correct: 2,
+    ok: "✅ Exacto. Son 3 segundos. En ese tiempo debes decidir tu jugada.",
+    fail: "❌ Incorrecto. Tienes 3 segundos con el balón antes de que sea falta."
+  },
+  {
+    q: "¿Qué cambio importante introdujo la IHF en julio de 2022?",
+    opts: ["Ampliar el área de 6m a 8m", "Balón libre de resina para juego más dinámico", "Partidos de 3 tiempos", "Portería más grande"],
+    correct: 1,
+    ok: "✅ Correcto. El nuevo balón sin resina hace el juego más rápido y dinámico.",
+    fail: "❌ Incorrecto. En 2022 se introdujo el balón libre de resina para dinamizar el juego."
+  },
+  {
+    q: "¿Desde qué año se permite la sustitución del portero por un jugador de campo (portería vacía)?",
+    opts: ["1998", "2010", "2016", "2022"],
+    correct: 2,
+    ok: "✅ ¡Bien! La regla de portería vacía llegó en 2016 para ampliar las opciones tácticas.",
+    fail: "❌ Incorrecto. La regla de portería vacía fue introducida en 2016 por la IHF."
+  },
+  {
+    q: "¿Quién estableció las primeras reglas del balonmano moderno en 1898?",
+    opts: ["Carl Schelenz", "Holger Nielsen", "Max Heiser", "Konrad Koch"],
+    correct: 1,
+    ok: "✅ Correcto. El profesor danés Holger Nielsen sentó las bases del balonmano moderno en 1898.",
+    fail: "❌ Incorrecto. Fue el profesor danés Holger Nielsen quien estableció las reglas fundacionales en 1898."
+  }
+];
+
+let currentQ = 0, score = 0;
+
+function loadQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('q-num').textContent = `Pregunta ${currentQ + 1} de ${questions.length}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('quiz-progress').style.width = `${(currentQ / questions.length) * 100}%`;
+
+  const optEl = document.getElementById('q-options');
+  optEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = opt;
+    btn.setAttribute('aria-label', `Opción: ${opt}`);
+    btn.onclick = () => selectAnswer(i);
+    optEl.appendChild(btn);
+  });
+
+  document.getElementById('q-feedback').className = 'quiz-feedback';
+  document.getElementById('q-feedback').textContent = '';
+  document.getElementById('q-next').className = 'quiz-next';
+  document.getElementById('quiz-body').style.display = 'block';
+  document.getElementById('quiz-result').className = 'quiz-result';
+}
+
+function selectAnswer(idx) {
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.quiz-opt');
+  btns.forEach(b => { b.disabled = true; b.onclick = null; });
+
+  const fb = document.getElementById('q-feedback');
+  if (idx === q.correct) {
+    btns[idx].classList.add('correct');
+    fb.className = 'quiz-feedback show ok';
+    fb.textContent = q.ok;
+    score++;
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.correct].classList.add('correct');
+    fb.className = 'quiz-feedback show fail';
+    fb.textContent = q.fail;
+  }
+
+  const nxt = document.getElementById('q-next');
+  nxt.className = 'quiz-next show';
+  nxt.textContent = currentQ < questions.length - 1 ? 'Siguiente →' : 'Ver resultado →';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quiz-body').style.display = 'none';
+  document.getElementById('quiz-progress').style.width = '100%';
+  const res = document.getElementById('quiz-result');
+  res.className = 'quiz-result show';
+  document.getElementById('quiz-score-display').textContent = `${score}/${questions.length}`;
+
+  let msg;
+  if (score === 5) msg = "🏆 Perfecto. Conoces el balonmano mejor que muchos árbitros. Coach material.";
+  else if (score >= 3) msg = "👏 Buen trabajo. Tienes base sólida. Repasa los puntos que fallaste y dominarás la teoría.";
+  else msg = "💡 Empieza de nuevo. Lee cada sección con atención y vuelve a intentarlo. La táctica se aprende.";
+
+  document.getElementById('quiz-result-msg').textContent = msg;
+}
+
+function resetQuiz() {
+  currentQ = 0; score = 0;
+  document.getElementById('quiz-result').className = 'quiz-result';
+  document.getElementById('quiz-body').style.display = 'block';
+  loadQuestion();
+}
+
+loadQuestion();
+
+/* ═══════════════════════════════════
+   PWA TOAST
+═══════════════════════════════════ */
+function dismissToast() {
+  document.getElementById('pwa-toast').classList.remove('show');
+}
+setTimeout(() => { document.getElementById('pwa-toast').classList.add('show'); }, 3000);
+
+/* ═══════════════════════════════════
+   SERVICE WORKER (Inline Blob)
+═══════════════════════════════════ */
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'balonmano-pro-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    });
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+/* ═══════════════════════════════════
+   CANCHA 3D HOVER
+═══════════════════════════════════ */
+const canchaEl = document.querySelector('.cancha-container');
+if (canchaEl) {
+  canchaEl.addEventListener('mousemove', e => {
+    const r = canchaEl.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const dx = (e.clientX - cx) / r.width * 8;
+    const dy = (e.clientY - cy) / r.height * 6;
+    document.getElementById('cancha-svg').style.transform = `perspective(1000px) rotateY(${dx}deg) rotateX(${-dy}deg)`;
+    document.getElementById('cancha-svg').style.transition = 'transform .1s ease';
+  });
+  canchaEl.addEventListener('mouseleave', () => {
+    document.getElementById('cancha-svg').style.transform = '';
+    document.getElementById('cancha-svg').style.transition = 'transform .5s ease';
+  });
+}
+</script>
+</body>
+</html>
